@@ -1,6 +1,6 @@
 import math
 
-from models import edge_cost
+from srcs.models import edge_cost
 
 
 def assign(n, v_count):

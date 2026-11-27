@@ -3,7 +3,7 @@
 
 import random
 
-from models import graph, graph_edge, graph_node
+from srcs.models import graph, graph_edge, graph_node
 
 node_id_counter = 0
 edge_id_counter = 0
@@ -19,6 +19,7 @@ def generate_graph(
     average_node_demand=3,
     node_demand_range=2,
     has_root=True,
+    complete=False, #the extra edge settings do nothing while this is on.
 ):
     global node_id_counter, edge_id_counter, graph_id_counter
 
@@ -31,12 +32,12 @@ def generate_graph(
 
     #new coordinate-based generation needs a graph x and y size. Generate those based upon the old parameters.
     #we just need to make an area equal to *4 the distance we want, modified a bit by the range.
-    area_to_aim_for = int(average_edge_cost - (edge_cost_range / 2) + random.randint(0, edge_cost_range)) * 4
+    area_to_aim_for = int(average_edge_cost - (edge_cost_range / 2) + random.randint(0, int(edge_cost_range))) * 4
 
     if area_to_aim_for < 5:
         area_to_aim_for = 5
 
-    x_coord_range = int(area_to_aim_for / edge_cost_range)
+    x_coord_range = max(1, int(area_to_aim_for / max(1, edge_cost_range)))
     y_coord_range = int(area_to_aim_for / x_coord_range)
 
     if num_nodes == 0:
@@ -95,6 +96,10 @@ def generate_graph(
     while remaining > 0:
         remaining -= 1
         created = add_node()
+        if complete:
+            for other in output_graph.nodes[:-1]:
+                add_edge(created, other)
+            continue
         roll = random.randint(int(max_extra_edges_per_node_chance), 100) / 100.0
         extra = int(max_extra_edges_per_node * roll)
         selected = []
