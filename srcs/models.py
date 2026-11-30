@@ -1,15 +1,18 @@
-"""Graph datastructures for the VRP problem.
-"""
+"""Graph datastructures for the VRP problem."""
 
 from __future__ import annotations
+from turtle import xcor
 
 
 class graph_node:
-    def __init__(self, input_id, input_demand):
+    def __init__(self, input_id, input_demand, x=None, y=None):
         self.id = input_id
         self.demand = input_demand
         self.edges = []
         self.was_visited = False
+
+        self.x = x
+        self.y = y
 
 
 class graph_edge:

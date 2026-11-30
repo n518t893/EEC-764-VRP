@@ -1,7 +1,7 @@
-"""Random graphs and fleets generator.
-"""
+"""Random graphs and fleets generator."""
 
 import random
+import math
 
 from srcs.models import graph, graph_edge, graph_node
 
@@ -19,6 +19,9 @@ def generate_graph(
     average_node_demand=3,
     node_demand_range=2,
     has_root=True,
+    euclidean=False,
+    width=100,
+    height=100,
 ):
     global node_id_counter, edge_id_counter, graph_id_counter
 
@@ -50,18 +53,46 @@ def generate_graph(
         global node_id_counter
         created = graph_node(node_id_counter, new_demand())
         node_id_counter += 1
+
+        if euclidean:
+            created.x = random.uniform(0, width)
+            created.y = random.uniform(0, height)
+
         output_graph.nodes.append(created)
         return created
 
     def add_edge(node_a, node_b):
         global edge_id_counter
-        created = graph_edge(edge_id_counter, new_cost())
+
+        if euclidean:
+            cost = math.hypot(
+                node_a.x - node_b.x,
+                node_a.y - node_b.y,
+            )
+        else:
+            cost = new_cost()
+
+        created = graph_edge(edge_id_counter, cost)
         edge_id_counter += 1
         created.node_1 = node_a
         created.node_2 = node_b
         node_a.edges.append(created)
         node_b.edges.append(created)
         output_graph.edges.append(created)
+
+    if euclidean:
+        for _ in range(num_nodes):
+            add_node()
+
+        if has_root:
+            output_graph.root = random.choice(output_graph.nodes)
+            output_graph.root.demand = 0
+
+        for i, node_a in enumerate(output_graph.nodes):
+            for node_b in output_graph.nodes[i + 1 :]:
+                add_edge(node_a, node_b)
+
+        return output_graph
 
     if num_nodes == 1:
         add_node()
@@ -92,7 +123,9 @@ def generate_graph(
             add_edge(created, output_graph.nodes[index])
 
     if has_root:
-        output_graph.root = output_graph.nodes[random.randint(0, len(output_graph.nodes) - 1)]
+        output_graph.root = output_graph.nodes[
+            random.randint(0, len(output_graph.nodes) - 1)
+        ]
 
     return output_graph
 

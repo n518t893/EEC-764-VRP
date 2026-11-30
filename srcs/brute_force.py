@@ -47,14 +47,14 @@ def solve(graph, fleet):
     if not fleet:
         return None
 
-    best_c = math.inf  
-    best_r = None  
-    v_count = len(fleet)  
-    for assign in assign(len(cus), v_count):
-        grps = [[] for _ in fleet]  
-        loads = [0 for _ in fleet]  
+    best_c = math.inf
+    best_r = None
+    v_count = len(fleet)
+    for assignment in assign(len(cus), v_count):
+        grps = [[] for _ in fleet]
+        loads = [0 for _ in fleet]
         fits = True
-        for c, v in zip(cus, assign):  
+        for c, v in zip(cus, assignment):
             loads[v] += c.demand
             if loads[v] > fleet[v]:
                 fits = False
@@ -63,13 +63,13 @@ def solve(graph, fleet):
         if not fits:
             continue
         opts = [orders(grp) for grp in grps]
-        for choice in picks(opts):  
+        for choice in picks(opts):
             total = 0
-            ok = True  
+            ok = True
             for order in choice:
                 if not order:
                     continue
-                prev = depot  
+                prev = depot
                 for n in order:
                     step = edge_cost(prev, n)
                     if step is None:
@@ -79,7 +79,7 @@ def solve(graph, fleet):
                     prev = n
                 if not ok:
                     break
-                back = edge_cost(prev, depot)  
+                back = edge_cost(prev, depot)
                 if back is None:
                     ok = False
                     break
