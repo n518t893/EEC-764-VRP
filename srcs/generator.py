@@ -22,6 +22,7 @@ def generate_graph(
     euclidean=False,
     width=100,
     height=100,
+    complete=False,  # the extra edge settings do nothing while this is on.
 ):
     global node_id_counter, edge_id_counter, graph_id_counter
 
@@ -42,6 +43,7 @@ def generate_graph(
             + random.randint(0, int(node_demand_range))
         )
 
+    # not used anymore becuase of coordinates
     def new_cost():
         return (
             average_edge_cost
@@ -108,6 +110,10 @@ def generate_graph(
     while remaining > 0:
         remaining -= 1
         created = add_node()
+        if complete:
+            for other in output_graph.nodes[:-1]:
+                add_edge(created, other)
+            continue
         roll = random.randint(int(max_extra_edges_per_node_chance), 100) / 100.0
         extra = int(max_extra_edges_per_node * roll)
         selected = []
@@ -164,7 +170,11 @@ def generate_fleet(
             fleet_list.append(fleet_capacity_total)
             continue
 
-        vehicle_capacity = random.randint(0, fleet_capacity_total)
+        temp_1 = random.randint(0, fleet_capacity_total)
+        temp_2 = random.randint(0, temp_1)
+        temp_3 = random.randint(temp_2, fleet_capacity_total)
+
+        vehicle_capacity = random.randint(temp_2, temp_3)
         fleet_capacity_total -= vehicle_capacity
         fleet_list.append(vehicle_capacity)
 

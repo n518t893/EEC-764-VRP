@@ -50,11 +50,11 @@ def solve(graph, fleet):
     best_c = math.inf
     best_r = None
     v_count = len(fleet)
-    for assignment in assign(len(cus), v_count):
+    for assign_ in assign(len(cus), v_count):
         grps = [[] for _ in fleet]
         loads = [0 for _ in fleet]
         fits = True
-        for c, v in zip(cus, assignment):
+        for c, v in zip(cus, assign_):
             loads[v] += c.demand
             if loads[v] > fleet[v]:
                 fits = False
