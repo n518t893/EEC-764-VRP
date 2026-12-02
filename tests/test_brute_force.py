@@ -5,7 +5,14 @@ import math
 import random
 import unittest
 
-from srcs.brute_force import solve
+from srcs.brute_force import solve as unbounded
+
+# Stop a search that runs past this many seconds.
+BRUTE_FORCE_TIME_LIMIT = 20
+
+
+def solve(graph, fleet, time_limit=BRUTE_FORCE_TIME_LIMIT):
+    return unbounded(graph, fleet, time_limit=time_limit)
 from srcs.models import edge_cost, graph, graph_edge, graph_node
 
 
@@ -333,6 +340,17 @@ class BruteForceTests(unittest.TestCase):
         inst.link(inst.depot, cus, 1)
 
         self.assertIsNone(solve(inst.graph, []))
+
+    def test_time_limit(self):
+        inst = Instance()
+        a = inst.add(1)
+        b = inst.add(1)
+        inst.link(inst.depot, a, 1)
+        inst.link(inst.depot, b, 1)
+        inst.link(a, b, 1)
+
+        with self.assertRaises(TimeoutError):
+            solve(inst.graph, [5], time_limit=0)
 
     def test_matches_enum(self):
         # small random graphs must match enum_opt

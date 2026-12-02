@@ -5,14 +5,41 @@ from __future__ import annotations
 
 
 class graph_node:
-    def __init__(self, input_id, input_demand, input_x_coord=0, input_y_coord=0):
+    def __init__(
+        self,
+        input_id,
+        input_demand,
+        x=None,
+        y=None,
+        input_x_coord=None,
+        input_y_coord=None,
+    ):
         self.id = input_id
         self.demand = input_demand
         self.edges = []
         self.was_visited = False
 
-        self.x_coord = input_x_coord
-        self.y_coord = input_y_coord
+        # x/y are the stored point. input_x_coord/input_y_coord are the Branch 1 and 2 names.
+        # None means the point was never set. 0 is a real coordinate.
+        self.x = x if x is not None else input_x_coord
+        self.y = y if y is not None else input_y_coord
+
+    @property
+    def x_coord(self):
+        return self.x
+
+    @x_coord.setter
+    def x_coord(self, value):
+        self.x = value
+
+    @property
+    def y_coord(self):
+        return self.y
+
+    @y_coord.setter
+    def y_coord(self, value):
+        self.y = value
+
 
 class graph_edge:
     def __init__(self, input_id, input_cost):

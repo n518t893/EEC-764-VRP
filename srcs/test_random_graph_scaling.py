@@ -6,9 +6,9 @@ import random
 import unittest
 import time
 
-from brute_force import solve
-from models import edge_cost, graph, graph_edge, graph_node
-from generator import generate_graph, generate_fleet
+from srcs.brute_force import solve
+from srcs.models import edge_cost, graph, graph_edge, graph_node
+from srcs.generator import generate_graph, generate_fleet
 
 #Configure these manually to see different types of graphs in testing, and to test the limits that your system has before things start to get really slow
 TARGET_NUM_NODES=5
@@ -38,8 +38,12 @@ RUN_SCALING_TESTS = True
 #this is how many more points each sequential test gets
 SCALING_TEST_POINT_SCALING = 10
 #this is the time needed to pass before a test point value is decided to be correct and no more tests should be run
-SCALING_TEST_TIME_TARGET = 30
+SCALING_TEST_TIME_TARGET = 20
 MAX_SCALING_TEST_REATTEMPTS = 10
+
+#Link every pair of nodes at their coordinate distance.
+#On the merged generator, euclidean=True is what places points and costs edges by distance.
+COMPLETE_GRAPHS = True
 
 def generate_parameters(point_level):
     global TARGET_NUM_NODES, NUM_NODES_RANGE, AVERAGE_EDGE_COST, EDGE_COST_RANGE, MAX_EXTRA_EDGES_PER_NODE, MAX_EXTRA_EDGES_PER_NODE_CHANCE, AVERAGE_NODE_DEMAND, NODE_DEMAND_RANGE
@@ -77,9 +81,9 @@ def generate_parameters(point_level):
     FLEET_SIZE_RANGE = int((point_level + (random.randint(-1 * point_level, point_level) * percentage_variation)) * (baseline_fleet_size_range / baseline_points))
 
     #parameters that do not scale normally with points
-    MAX_EXTRA_EDGES_PER_NODE_CHANCE = int((point_level + (random.randint(-1 * point_level, point_level) * percentage_variation)) * (baseline_max_extra_edges_per_node / point_level))
-    FLEET_CAPACITY_AVERAGE_MULTIPLIER = int((point_level + (random.randint(-1 * point_level, point_level) * percentage_variation)) * (baseline_fleet_capacity_average_multiplier / point_level))
-    FLEET_CAPACITY_MULTIPLIER_RANGE = int((point_level + (random.randint(-1 * point_level, point_level) * percentage_variation)) * (baseline_fleet_capacity_multiplier_range / point_level))
+    MAX_EXTRA_EDGES_PER_NODE_CHANCE = int((point_level + (random.randint(-1 * point_level, point_level) * percentage_variation)) * (baseline_max_extra_edges_per_node_chance / point_level))
+    FLEET_CAPACITY_AVERAGE_MULTIPLIER = (point_level + (random.randint(-1 * point_level, point_level) * percentage_variation)) * (baseline_fleet_capacity_average_multiplier / point_level)
+    FLEET_CAPACITY_MULTIPLIER_RANGE = (point_level + (random.randint(-1 * point_level, point_level) * percentage_variation)) * (baseline_fleet_capacity_multiplier_range / point_level)
 
 def run_single_test():
     global TARGET_NUM_NODES, NUM_NODES_RANGE, AVERAGE_EDGE_COST, EDGE_COST_RANGE, MAX_EXTRA_EDGES_PER_NODE, MAX_EXTRA_EDGES_PER_NODE_CHANCE, AVERAGE_NODE_DEMAND, NODE_DEMAND_RANGE
@@ -93,9 +97,10 @@ def run_single_test():
     generated_node_count = TARGET_NUM_NODES - (NUM_NODES_RANGE / 2) + random.randint(0, NUM_NODES_RANGE)
     if generated_node_count < 1:
         generated_node_count = 1
+    generated_node_count = int(generated_node_count)
 
     #now, randomly generate the graph to be used
-    generated_graph = generate_graph(num_nodes=generated_node_count, average_edge_cost=AVERAGE_EDGE_COST, edge_cost_range=EDGE_COST_RANGE, max_extra_edges_per_node=MAX_EXTRA_EDGES_PER_NODE, max_extra_edges_per_node_chance=MAX_EXTRA_EDGES_PER_NODE_CHANCE, average_node_demand=AVERAGE_NODE_DEMAND, node_demand_range=NODE_DEMAND_RANGE, has_root=True)
+    generated_graph = generate_graph(num_nodes=generated_node_count, average_edge_cost=AVERAGE_EDGE_COST, edge_cost_range=EDGE_COST_RANGE, max_extra_edges_per_node=MAX_EXTRA_EDGES_PER_NODE, max_extra_edges_per_node_chance=MAX_EXTRA_EDGES_PER_NODE_CHANCE, average_node_demand=AVERAGE_NODE_DEMAND, node_demand_range=NODE_DEMAND_RANGE, has_root=True, complete=COMPLETE_GRAPHS, euclidean=COMPLETE_GRAPHS)
 
     #randomly generate a fleet to navigate this graph
     generated_fleet = generate_fleet(generated_graph, average_fleet_size=AVERAGE_FLEET_SIZE, fleet_size_range=FLEET_SIZE_RANGE, fleet_capacity_average_multiplier=FLEET_CAPACITY_AVERAGE_MULTIPLIER, fleet_capacity_multiplier_range=FLEET_CAPACITY_MULTIPLIER_RANGE)
@@ -105,6 +110,7 @@ def run_single_test():
     print("Tested parameters:")
     print("Using point-generated parameters?:", str(RANDOMLY_GENERATE_PARAMETERS))
     print("Point-generated parameters cost:", str(RANDOM_PARAMETERS_POINT_LEVEL))
+    print("Using complete Euclidean graphs?:", str(COMPLETE_GRAPHS))
     print()
     print("Average number of nodes:", str(TARGET_NUM_NODES))
     print("Possible number of nodes range:", str(NUM_NODES_RANGE))

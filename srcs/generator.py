@@ -1,9 +1,9 @@
-"""Random graphs and fleets generator.
-"""
+"""Random graphs and fleets generator."""
 
 import random
+import math
 
-from models import graph, graph_edge, graph_node
+from srcs.models import graph, graph_edge, graph_node
 
 node_id_counter = 0
 edge_id_counter = 0
@@ -19,6 +19,10 @@ def generate_graph(
     average_node_demand=3,
     node_demand_range=2,
     has_root=True,
+    euclidean=False,
+    width=100,
+    height=100,
+    complete=False,  # the extra edge settings do nothing while this is on.
 ):
     global node_id_counter, edge_id_counter, graph_id_counter
 
@@ -28,16 +32,6 @@ def generate_graph(
 
     output_graph = graph(graph_id_counter)
     graph_id_counter += 1
-
-    #new coordinate-based generation needs a graph x and y size. Generate those based upon the old parameters.
-    #we just need to make an area equal to *4 the distance we want, modified a bit by the range.
-    area_to_aim_for = int(average_edge_cost - (edge_cost_range / 2) + random.randint(0, edge_cost_range)) * 4
-
-    if area_to_aim_for < 5:
-        area_to_aim_for = 5
-
-    x_coord_range = int(area_to_aim_for / edge_cost_range)
-    y_coord_range = int(area_to_aim_for / x_coord_range)
 
     if num_nodes == 0:
         return output_graph
@@ -49,7 +43,7 @@ def generate_graph(
             + random.randint(0, int(node_demand_range))
         )
 
-    #not used anymore becuase of coordinates
+    # not used anymore becuase of coordinates
     def new_cost():
         return (
             average_edge_cost
@@ -59,27 +53,48 @@ def generate_graph(
 
     def add_node():
         global node_id_counter
-
-        new_x_coord = random.randint(0, x_coord_range)
-        new_y_coord = random.randint(0, y_coord_range)
-
-        created = graph_node(node_id_counter, new_demand(), input_x_coord=new_x_coord, input_y_coord=new_y_coord)
+        created = graph_node(node_id_counter, new_demand())
         node_id_counter += 1
+
+        if euclidean:
+            created.x = random.uniform(0, width)
+            created.y = random.uniform(0, height)
+
         output_graph.nodes.append(created)
         return created
 
     def add_edge(node_a, node_b):
         global edge_id_counter
 
-        calculated_distance = int(((node_a.x_coord - node_b.x_coord) ** 2 + (node_a.y_coord - node_b.y_coord) ** 2) ** 0.5)
+        if euclidean:
+            cost = math.hypot(
+                node_a.x - node_b.x,
+                node_a.y - node_b.y,
+            )
+        else:
+            cost = new_cost()
 
-        created = graph_edge(edge_id_counter, calculated_distance)
+        created = graph_edge(edge_id_counter, cost)
         edge_id_counter += 1
         created.node_1 = node_a
         created.node_2 = node_b
         node_a.edges.append(created)
         node_b.edges.append(created)
         output_graph.edges.append(created)
+
+    if euclidean:
+        for _ in range(num_nodes):
+            add_node()
+
+        if has_root:
+            output_graph.root = random.choice(output_graph.nodes)
+            output_graph.root.demand = 0
+
+        for i, node_a in enumerate(output_graph.nodes):
+            for node_b in output_graph.nodes[i + 1 :]:
+                add_edge(node_a, node_b)
+
+        return output_graph
 
     if num_nodes == 1:
         add_node()
@@ -95,6 +110,10 @@ def generate_graph(
     while remaining > 0:
         remaining -= 1
         created = add_node()
+        if complete:
+            for other in output_graph.nodes[:-1]:
+                add_edge(created, other)
+            continue
         roll = random.randint(int(max_extra_edges_per_node_chance), 100) / 100.0
         extra = int(max_extra_edges_per_node * roll)
         selected = []
@@ -110,7 +129,9 @@ def generate_graph(
             add_edge(created, output_graph.nodes[index])
 
     if has_root:
-        output_graph.root = output_graph.nodes[random.randint(0, len(output_graph.nodes) - 1)]
+        output_graph.root = output_graph.nodes[
+            random.randint(0, len(output_graph.nodes) - 1)
+        ]
 
     return output_graph
 
